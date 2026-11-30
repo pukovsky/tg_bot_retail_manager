@@ -17,11 +17,6 @@ SessionLocal = sessionmaker(
     expire_on_commit=False,
 )
 
-
-class Base(DeclarativeBase):
-    pass
-
-
 def get_db() -> Generator[Session, None, None]:
     with SessionLocal() as db:
         yield db

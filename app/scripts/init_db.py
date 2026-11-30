@@ -2,7 +2,7 @@ import os
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 
-from app.models import Base
+from app.models.base import Base
 
 load_dotenv()
 
@@ -20,6 +20,7 @@ DATABASE_URL = os.getenv(
 
 def init_db() -> None:
     engine = create_engine(DATABASE_URL, echo=False)
+    Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     print("Tables created successfully.")
 
