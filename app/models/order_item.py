@@ -9,11 +9,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
 
+
 class OrderItem(Base):
     __tablename__ = "order_items"
-    __table_args__ = {
-        "comment": "Products positions inside an order"
-    }
+    __table_args__ = {"comment": "Products positions inside an order"}
 
     id: Mapped[int] = mapped_column(
         primary_key=True,
@@ -49,4 +48,3 @@ class OrderItem(Base):
     order: Mapped["Order"] = relationship(
         back_populates="items",
     )
-

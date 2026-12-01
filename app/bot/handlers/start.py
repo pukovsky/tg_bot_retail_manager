@@ -4,7 +4,6 @@ from aiogram.types import Message
 
 from app.bot.keyboards.orders import get_idle_keyboard
 
-
 router = Router()
 
 

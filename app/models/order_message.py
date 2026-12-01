@@ -15,9 +15,7 @@ from app.models.base import Base
 
 class OrderMessage(Base):
     __tablename__ = "order_messages"
-    __table_args__ = {
-        "comment": "Customers messages, saved during order creation"
-    }
+    __table_args__ = {"comment": "Customers messages, saved during order creation"}
 
     id: Mapped[int] = mapped_column(primary_key=True)
     order_id: Mapped[int] = mapped_column(

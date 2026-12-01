@@ -1,21 +1,25 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     DateTime,
+    ForeignKey,
     String,
     func,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
 
+if TYPE_CHECKING:
+    from app.models.client import Client, Order
+
+
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = {
-        "comment": "Users white list and their activity status"
-    }
+    __table_args__ = {"comment": "Users white list and their activity status"}
 
     id: Mapped[int] = mapped_column(primary_key=True)
     tg_user_id: Mapped[int] = mapped_column(
@@ -51,4 +55,19 @@ class User(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         nullable=False,
+    )
+
+    client_id: Mapped[int | None] = mapped_column(
+        ForeignKey("clients.id"),
+        nullable=True,
+        index=True,
+        comment="Organization this user belongs to",
+    )
+
+    client: Mapped["Client | None"] = relationship(
+        back_populates="users",
+    )
+
+    created_orders: Mapped[list["Order"]] = relationship(
+        back_populates="created_by",
     )

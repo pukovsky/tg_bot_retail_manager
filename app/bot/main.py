@@ -16,9 +16,7 @@ async def main() -> None:
     token = os.getenv("TELEGRAM_BOT_TOKEN")
 
     if not token:
-        raise RuntimeError(
-            "There is no environment variable TELEGRAM_BOT_TOKEN"
-        )
+        raise RuntimeError("There is no environment variable TELEGRAM_BOT_TOKEN")
 
     bot = Bot(token=token)
 

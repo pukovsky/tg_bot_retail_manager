@@ -1,7 +1,6 @@
 from aiogram import Router
 
-from app.bot.handlers import start, orders
-
+from app.bot.handlers import orders, start
 
 router = Router()
 

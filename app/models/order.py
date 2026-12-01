@@ -1,19 +1,24 @@
 from datetime import date, datetime, time
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    BigInteger,
     Date,
     DateTime,
+    ForeignKey,
     Index,
     String,
     Text,
-    text,
     Time,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models.client import Client
+    from app.models.user import User
 
 
 class Order(Base):
@@ -21,7 +26,7 @@ class Order(Base):
     __table_args__ = (
         Index(
             "uq_orders_one_draft_per_user",
-            "telegram_user_id",
+            "created_by_user_id",
             unique=True,
             postgresql_where=text("status = 'draft'"),
         ),
@@ -32,12 +37,7 @@ class Order(Base):
         primary_key=True,
         comment="Unique order identifier",
     )
-    telegram_user_id: Mapped[int] = mapped_column(
-        BigInteger,
-        nullable=False,
-        index=True,
-        comment="Telegram ID of the user who submitted the order",
-    )
+
     source_file_id: Mapped[str | None] = mapped_column(
         String(255),
         nullable=True,
@@ -98,4 +98,24 @@ class Order(Base):
         back_populates="order",
         cascade="all, delete-orphan",
         order_by="OrderMessage.id",
+    )
+
+    client_id: Mapped[int] = mapped_column(
+        ForeignKey("clients.id"),
+        nullable=False,
+        index=True,
+    )
+
+    created_by_user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False,
+        index=True,
+    )
+
+    client: Mapped["Client | None"] = relationship(
+        back_populates="orders",
+    )
+
+    created_by: Mapped["User | None"] = relationship(
+        back_populates="created_orders",
     )
