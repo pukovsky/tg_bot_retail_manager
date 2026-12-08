@@ -24,6 +24,7 @@ def get_idle_keyboard() -> ReplyKeyboardMarkup:
 def get_draft_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[
+            [KeyboardButton(text=BTN_NEW_ORDER)],
             [KeyboardButton(text=BTN_VIEW_ORDERS)],
             [KeyboardButton(text=BTN_SUBMIT_ORDER)],
             [KeyboardButton(text=BTN_CANCEL_ORDER)],

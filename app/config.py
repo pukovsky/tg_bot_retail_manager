@@ -12,7 +12,8 @@ class Settings(BaseSettings):
 
     # Telegram & LLM
     telegram_bot_token: SecretStr
-    openai_api_key: SecretStr
+    gemini_api_key: SecretStr
+    gemini_model: str = "gemini-3.1-flash-lite"
 
     model_config = SettingsConfigDict(
         env_file=".env",

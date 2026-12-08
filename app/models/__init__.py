@@ -4,3 +4,7 @@ from app.models.order import Order
 from app.models.order_item import OrderItem
 from app.models.order_message import OrderMessage
 from app.models.user import User
+from app.models.order_status_history import OrderStatusHistory
+from app.models.product import Product
+from app.models.unit import Unit
+from app.models.order_recognition_result import OrderRecognitionResult

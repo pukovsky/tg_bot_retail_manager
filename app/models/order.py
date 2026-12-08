@@ -19,6 +19,7 @@ from app.models.base import Base
 if TYPE_CHECKING:
     from app.models.client import Client
     from app.models.user import User
+    from app.models.order_recognition_result import OrderRecognitionResult
 
 
 class Order(Base):
@@ -118,4 +119,16 @@ class Order(Base):
 
     created_by: Mapped["User | None"] = relationship(
         back_populates="created_orders",
+    )
+
+    status_history: Mapped[list["OrderStatusHistory"]] = relationship(
+        back_populates="order",
+        cascade="all, delete-orphan",
+        order_by="OrderStatusHistory.created_at",
+    )
+
+    recognition_results: Mapped[list["OrderRecognitionResult"]] = relationship(
+        back_populates="order",
+        cascade="all, delete-orphan",
+        order_by="OrderRecognitionResult.created_at",
     )

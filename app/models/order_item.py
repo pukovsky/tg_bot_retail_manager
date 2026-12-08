@@ -1,10 +1,6 @@
 from decimal import Decimal
 
-from sqlalchemy import (
-    ForeignKey,
-    Numeric,
-    String,
-)
+from sqlalchemy import ForeignKey, Numeric
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -18,27 +14,34 @@ class OrderItem(Base):
         primary_key=True,
         comment="Unique ID of a position inside an order",
     )
+
     order_id: Mapped[int] = mapped_column(
         ForeignKey("orders.id"),
         nullable=False,
         index=True,
         comment="ID of a parent order",
     )
-    product_name: Mapped[str] = mapped_column(
-        String(255),
+
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id"),
         nullable=False,
-        comment="Product name, delivered from a clients message",
+        index=True,
+        comment="ID of the recognized product",
     )
+
     quantity: Mapped[Decimal] = mapped_column(
         Numeric(12, 3),
         nullable=False,
-        comment="requested quantity",
+        comment="Requested quantity",
     )
-    unit: Mapped[str] = mapped_column(
-        String(32),
+
+    unit_id: Mapped[int] = mapped_column(
+        ForeignKey("units.id"),
         nullable=False,
-        comment="Unit: kg, l, num etc.",
+        index=True,
+        comment="ID of the measurement unit",
     )
+
     confidence: Mapped[Decimal | None] = mapped_column(
         Numeric(4, 3),
         nullable=True,
@@ -47,4 +50,12 @@ class OrderItem(Base):
 
     order: Mapped["Order"] = relationship(
         back_populates="items",
+    )
+
+    product: Mapped["Product"] = relationship(
+        back_populates="order_items",
+    )
+
+    unit: Mapped["Unit"] = relationship(
+        back_populates="order_items",
     )

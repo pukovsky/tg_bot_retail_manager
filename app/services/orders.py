@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
-from app.models import Order, OrderMessage, User
+from app.models import Order, OrderMessage, User, OrderStatusHistory
 
 
 def get_active_client_user(
@@ -46,6 +46,18 @@ def create_draft_order(
         )
 
         session.add(order)
+        session.flush()
+
+        session.add(
+            OrderStatusHistory(
+                order_id=order.id,
+                old_status=None,
+                new_status="draft",
+                changed_by_type="client",
+                changed_by_user_id=user.id,
+            )
+        )
+
         session.commit()
         session.refresh(order)
 
@@ -115,7 +127,14 @@ def submit_order(
         if not order.messages:
             return "empty"
 
-        order.status = "pending_processing"
+        _change_order_status(
+            session=session,
+            order=order,
+            new_status="pending_processing",
+            changed_by_type="client",
+            changed_by_user_id=user.id,
+        )
+
         session.commit()
 
         return "submitted"
@@ -143,7 +162,14 @@ def cancel_order(
         if order is None:
             return False
 
-        order.status = "cancelled"
+        _change_order_status(
+            session=session,
+            order=order,
+            new_status="cancelled",
+            changed_by_type="client",
+            changed_by_user_id=user.id,
+        )
+
         session.commit()
 
         return True
@@ -260,3 +286,132 @@ def cancel_client_order(
         session.commit()
 
         return "cancelled"
+
+
+def get_manager_orders(
+    db: Session,
+    limit: int = 100,
+) -> list[dict]:
+    """Get recent orders from all clients for the manager interface."""
+
+    orders = db.scalars(
+        select(Order)
+        .options(
+            selectinload(Order.client),
+            selectinload(Order.created_by),
+        )
+        .order_by(Order.created_at.desc(), Order.id.desc())
+        .limit(limit)
+    ).all()
+
+    return [
+        {
+            "id": order.id,
+            "status": order.status,
+            "created_at": order.created_at,
+            "client_name": order.client.name,
+            "created_by": (
+                order.created_by.full_name
+                or order.created_by.tg_username
+                or str(order.created_by.tg_user_id)
+            ),
+        }
+        for order in orders
+    ]
+
+
+def get_manager_order_details(
+    db: Session,
+    order_id: int,
+) -> dict | None:
+    """Get one order with its related data for the manager interface."""
+
+    order = db.scalar(
+        select(Order)
+        .where(Order.id == order_id)
+        .options(
+            selectinload(Order.client),
+            selectinload(Order.created_by),
+            selectinload(Order.items),
+            selectinload(Order.messages),
+            selectinload(Order.status_history),
+        )
+    )
+
+    if order is None:
+        return None
+
+    creator = order.created_by
+
+    return {
+        "id": order.id,
+        "status": order.status,
+        "created_at": order.created_at,
+        "updated_at": order.updated_at,
+        "delivery_date": order.delivery_date,
+        "delivery_time": order.delivery_time,
+        "delivery_note": order.delivery_note,
+        "client_name": order.client.name,
+        "created_by": (
+            creator.full_name or creator.tg_username or str(creator.tg_user_id)
+        ),
+        "items": [
+            {
+                "id": item.id,
+                "product_name": item.product_name,
+                "quantity": item.quantity,
+                "unit": item.unit,
+                "confidence": item.confidence,
+            }
+            for item in order.items
+        ],
+        "messages": [
+            {
+                "id": message.id,
+                "text": message.text,
+                "message_type": message.message_type,
+                "created_at": message.created_at,
+            }
+            for message in order.messages
+        ],
+        "status_history": [
+            {
+                "old_status": history.old_status,
+                "new_status": history.new_status,
+                "changed_by_type": history.changed_by_type,
+                "changed_by_user_id": history.changed_by_user_id,
+                "comment": history.comment,
+                "created_at": history.created_at,
+            }
+            for history in order.status_history
+        ],
+    }
+
+
+def _change_order_status(
+    session: Session,
+    order: Order,
+    new_status: str,
+    changed_by_type: str,
+    changed_by_user_id: int | None = None,
+    comment: str | None = None,
+    old_status_override: str | None = None,
+) -> None:
+    """Update order status and record the change in history."""
+
+    old_status = (
+        old_status_override if old_status_override is not None else order.status
+    )
+
+    order.status = new_status
+
+    session.add(
+        OrderStatusHistory(
+            order_id=order.id,
+            old_status=old_status,
+            new_status=new_status,
+            changed_by_type=changed_by_type,
+            changed_by_user_id=changed_by_user_id,
+            comment=comment,
+        )
+    )

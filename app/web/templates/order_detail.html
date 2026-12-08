@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Order #{{ order.id }}
+{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+        <h1>Order #{{ order.id }}</h1>
+        <p class="text-muted mb-0">
+            Order details and customer information
+        </p>
+    </div>
+
+    <a href="/orders" class="btn btn-outline-secondary">
+        Back to orders
+    </a>
+
+</div>
+
+
+<!-- Order Information -->
+<div class="card mb-4">
+
+    <div class="card-header">
+        <h5 class="mb-0">Order Information</h5>
+    </div>
+
+    <div class="card-body">
+
+        <div class="row">
+
+            <div class="col-md-6 mb-3">
+                <strong>Client:</strong>
+                {{ order.client_name }}
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Created by:</strong>
+                {{ order.created_by }}
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Status:</strong>
+                <span class="badge bg-secondary">
+                    {{ order.status }}
+                </span>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Created at:</strong>
+                {{ order.created_at.strftime("%d.%m.%Y %H:%M") }}
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Delivery date:</strong>
+                {% if order.delivery_date %}
+                    {{ order.delivery_date.strftime("%d.%m.%Y") }}
+                {% else %}
+                    <span class="text-muted">Not specified</span>
+                {% endif %}
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Delivery time:</strong>
+                {% if order.delivery_time %}
+                    {{ order.delivery_time.strftime("%H:%M") }}
+                {% else %}
+                    <span class="text-muted">Not specified</span>
+                {% endif %}
+            </div>
+
+            {% if order.delivery_note %}
+            <div class="col-12">
+                <strong>Delivery note:</strong>
+                {{ order.delivery_note }}
+            </div>
+            {% endif %}
+
+        </div>
+
+    </div>
+</div>
+
+
+<!-- Order Items -->
+<div class="card mb-4">
+
+    <div class="card-header">
+        <h5 class="mb-0">Order Items</h5>
+    </div>
+
+    <div class="card-body">
+
+        {% if order["items"] %}
+
+        <table class="table table-hover align-middle">
+
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Quantity</th>
+                    <th>Unit</th>
+                    <th>AI Confidence</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in order["items"] %}
+                <tr>
+                    <td>{{ item.product_name }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.unit }}</td>
+
+                    <td>
+                        {% if item.confidence is not none %}
+                            {{ (item.confidence * 100)|round(1) }}%
+                        {% else %}
+                            <span class="text-muted">Not available</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+
+        {% else %}
+
+        <p class="text-muted mb-0">
+            No products have been recognized yet.
+        </p>
+
+        {% endif %}
+
+    </div>
+</div>
+
+
+<!-- Status History -->
+<div class="card mb-4">
+
+    <div class="card-header">
+        <h5 class="mb-0">Status History</h5>
+    </div>
+
+    <div class="card-body">
+
+        {% if order.status_history %}
+
+            {% for event in order.status_history %}
+
+            <div class="border-start border-3 ps-3 mb-4">
+
+                <div class="d-flex justify-content-between mb-2">
+
+                    <strong>
+                        {% if event.old_status %}
+                            {{ event.old_status }} → {{ event.new_status }}
+                        {% else %}
+                            Order created: {{ event.new_status }}
+                        {% endif %}
+                    </strong>
+
+                    <small class="text-muted">
+                        {{ event.created_at.strftime("%d.%m.%Y %H:%M") }}
+                    </small>
+
+                </div>
+
+                <div class="text-muted small">
+                    Changed by: {{ event.changed_by_type|capitalize }}
+
+                    {% if event.changed_by_user_id %}
+                        (User #{{ event.changed_by_user_id }})
+                    {% endif %}
+                </div>
+
+                {% if event.comment %}
+                    <p class="mb-0 mt-2">
+                        {{ event.comment }}
+                    </p>
+                {% endif %}
+
+            </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p class="text-muted mb-0">
+                No status changes recorded.
+            </p>
+
+        {% endif %}
+
+    </div>
+</div>
+
+
+<!-- Customer Messages -->
+<div class="card mb-4">
+
+    <div class="card-header">
+        <h5 class="mb-0">Customer Messages</h5>
+    </div>
+
+    <div class="card-body">
+
+        {% if order.messages %}
+
+            {% for message in order.messages %}
+
+            <div class="border rounded p-3 mb-3">
+
+                <div class="d-flex justify-content-between mb-2">
+
+                    <strong>Customer</strong>
+
+                    <small class="text-muted">
+                        {{ message.created_at.strftime("%d.%m.%Y %H:%M") }}
+                    </small>
+
+                </div>
+
+                {% if message.text %}
+                    <p class="mb-0">{{ message.text }}</p>
+                {% else %}
+                    <p class="text-muted mb-0">
+                        Message contains an attachment.
+                    </p>
+                {% endif %}
+
+            </div>
+
+            {% endfor %}
+
+        {% else %}
+
+        <p class="text-muted mb-0">
+            No messages found.
+        </p>
+
+        {% endif %}
+
+    </div>
+</div>
+
+{% endblock %}
